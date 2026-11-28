@@ -10,6 +10,10 @@ using MqttForwarder.Parsing;
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
 builder.Configuration.AddJsonFile("local.settings.json", optional: true, reloadOnChange: true);
+// Environment variables and the command line win over local.settings.json, so the systemd unit's
+// Outbox__DbPath (the only writable place for the service) can't be overridden by a copied settings file.
+builder.Configuration.AddEnvironmentVariables();
+builder.Configuration.AddCommandLine(args);
 
 // Host.CreateApplicationBuilder doesn't auto-bind Logging:Console:FormatterOptions from
 // configuration the way ASP.NET Core's WebApplication.CreateBuilder does, so it's wired up

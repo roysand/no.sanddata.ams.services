@@ -12,7 +12,19 @@ public class SqliteOutboxStore : IOutboxStore
     public SqliteOutboxStore(IOptions<OutboxOptions> options)
     {
         _connectionString = new SqliteConnectionStringBuilder { DataSource = options.Value.DbPath }.ToString();
-        using SqliteConnection connection = OpenConnection();
+        SqliteConnection connection;
+        try
+        {
+            connection = OpenConnection();
+        }
+        catch (SqliteException ex)
+        {
+            throw new InvalidOperationException(
+                $"Cannot open the outbox database '{Path.GetFullPath(options.Value.DbPath)}' (Outbox:DbPath). " +
+                "Check that the folder exists and is writable by the service.", ex);
+        }
+
+        using SqliteConnection _ = connection;
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText =
             """
