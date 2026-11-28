@@ -8,6 +8,25 @@ set -euo pipefail
 command -v systemctl >/dev/null || { echo "systemd is required" >&2; exit 1; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
+
+# Run from the repo's deploy/ folder instead of an unpacked package: build the package first (as the
+# invoking user, so artifacts/ is not owned by root), then run the installer inside it.
+if [ ! -d "$HERE/app" ]; then
+    if [ -x "$HERE/publish.sh" ] && [ -d "$HERE/../src/MqttForwarder" ]; then
+        BUILDER="${SUDO_USER:-root}"
+        echo "No app/ folder here: building the package with publish.sh (as $BUILDER)..."
+        sudo -u "$BUILDER" -i bash -c 'command -v dotnet >/dev/null || [ -x "$HOME/.dotnet/dotnet" ]' || {
+            echo "The .NET 10 SDK is not installed for $BUILDER. Install it, e.g.:" >&2
+            echo "  sudo apt-get install -y dotnet-sdk-10.0" >&2
+            exit 1
+        }
+        sudo -u "$BUILDER" -i bash -c 'export PATH="$HOME/.dotnet:$PATH"; "$1"' _ "$HERE/publish.sh"
+        exec "$HERE/../artifacts/mqttforwarder-linux-x64/install.sh"
+    fi
+    echo "No app/ folder next to install.sh. Run it from the unpacked mqttforwarder-linux-x64 package." >&2
+    exit 1
+fi
+
 APP=/opt/mqttforwarder
 SETTINGS="$APP/local.settings.json"
 
