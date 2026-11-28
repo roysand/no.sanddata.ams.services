@@ -110,6 +110,13 @@ From the root of this repository:
 This creates `artifacts/mqttforwarder-linux-x64.tar.gz`: a self-contained build (no .NET needed on the Linux machine)
 with the installer and the service definition. It never contains your local settings or outbox.
 
+The build must match the Linux machine's CPU (`uname -m` on it). For a Raspberry Pi, pass the target:
+`./deploy/publish.sh linux-arm64` (64-bit OS, `aarch64`) or `./deploy/publish.sh linux-arm` (32-bit OS, `armv7l`),
+and use that name instead of `linux-x64` below. The installer refuses a package built for another CPU.
+
+If the repository and the .NET 10 SDK are on the Linux machine itself, skip steps 3 and 4's unpacking: run
+`sudo ./deploy/install.sh` from the repository. It builds the package for that machine's CPU and installs it.
+
 Copy it to the Linux machine:
 
 ```bash

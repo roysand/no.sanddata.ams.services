@@ -9,6 +9,14 @@ command -v systemctl >/dev/null || { echo "systemd is required" >&2; exit 1; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
+# The .NET target for this machine's CPU.
+case "$(uname -m)" in
+    x86_64)        RID=linux-x64 ;;
+    aarch64|arm64) RID=linux-arm64 ;;
+    armv7l|armv8l) RID=linux-arm ;;
+    *) echo "Unsupported CPU '$(uname -m)': .NET runs on x86_64, arm64 and ARMv7." >&2; exit 1 ;;
+esac
+
 # Run from the repo's deploy/ folder instead of an unpacked package: build the package first (as the
 # invoking user, so artifacts/ is not owned by root), then run the installer inside it.
 if [ ! -d "$HERE/app" ]; then
@@ -21,10 +29,24 @@ if [ ! -d "$HERE/app" ]; then
             echo "  sudo apt-get install -y dotnet-sdk-10.0" >&2
             exit 1
         }
-        "${AS_BUILDER[@]}" "export PATH=\"\$HOME/.dotnet:\$PATH\"; $(printf %q "$HERE/publish.sh")"
-        exec "$HERE/../artifacts/mqttforwarder-linux-x64/install.sh"
+        "${AS_BUILDER[@]}" "export PATH=\"\$HOME/.dotnet:\$PATH\"; $(printf %q "$HERE/publish.sh") $RID"
+        exec "$HERE/../artifacts/mqttforwarder-$RID/install.sh"
     fi
-    echo "No app/ folder next to install.sh. Run it from the unpacked mqttforwarder-linux-x64 package." >&2
+    echo "No app/ folder next to install.sh. Run it from the unpacked mqttforwarder-$RID package." >&2
+    exit 1
+fi
+
+# Refuse a package built for another CPU before anything is stopped or replaced. The ELF header's
+# e_machine field (byte 18) says which CPU the program was built for.
+case "$(od -An -tx1 -j18 -N1 "$HERE/app/MqttForwarder" | tr -d ' ')" in
+    3e) PKG=linux-x64 ;;
+    b7) PKG=linux-arm64 ;;
+    28) PKG=linux-arm ;;
+    *)  PKG=unknown ;;
+esac
+if [ "$PKG" != "$RID" ]; then
+    echo "This package is built for $PKG, but this machine needs $RID." >&2
+    echo "Build the right one with: ./deploy/publish.sh $RID" >&2
     exit 1
 fi
 

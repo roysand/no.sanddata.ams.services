@@ -78,7 +78,7 @@ and the AMS API.
 **2. Build the package** (on the development machine):
 
 ```
-./deploy/publish.sh          # creates artifacts/mqttforwarder-linux-x64.tar.gz
+./deploy/publish.sh          # creates artifacts/mqttforwarder-linux-x64.tar.gz (linux-arm64 / linux-arm for a Raspberry Pi)
 scp artifacts/mqttforwarder-linux-x64.tar.gz <user>@<machine>:
 ```
 
